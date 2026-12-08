@@ -14,7 +14,7 @@ const { notFound, errorHandler } = require('./errors/middleware');
 function createApp({ settings, clock }) {
   const app = express();
   const tables = makeTableService({ repository: tableRepository });
-  const waitlist = makeWaitlistService({ parties: partyRepository, tables: tableRepository, clock });
+  const waitlist = makeWaitlistService({ parties: partyRepository, tables: tableRepository, settings, clock });
   const parties = makePartyService({ repository: partyRepository });
 
   app.use(express.json());

@@ -10,6 +10,9 @@ const Party = mongoose.model('Party', new mongoose.Schema({
   state: { type: String, enum: ['waiting', 'seated', 'left', 'cleared'], default: 'waiting' },
   joinedAt: { type: Date, required: true },
   position: { type: Number, required: true },
+  quotedMinutes: { type: Number, required: true },
+  quotedAt: { type: Date, required: true },
+  waitedMinutes: { type: Number, default: null },
 }, { collection: 'parties' }));
 
 /** The next party id in the branch: 'W' and a number of at least three digits, W001 first. */
@@ -31,4 +34,3 @@ function byId(branchId, partyId) {
 }
 
 module.exports = { nextId, waitingCount, insert, byId };
-

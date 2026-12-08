@@ -4,11 +4,18 @@ const { iso } = require('../time');
 
 const BRANCH = 'Baner';
 
-/** A party as the API shows it (never the phone number). */
+/** The real wait, stamped once at seating: whole minutes from joining to being seated, rounded down. */
+function waitedMinutes(joinedAt, seatedAt) {
+  return Math.floor((seatedAt.getTime() - joinedAt.getTime()) / 60000);
+}
+
+/** A party as the API shows it (never the phone number); the real wait appears once it has been stamped. */
 function shapeParty(p) {
-  return {
+  const shaped = {
     partyId: p.partyId, name: p.name, covers: p.covers, state: p.state, position: p.position, joinedAt: iso(p.joinedAt),
+    quotedMinutes: p.quotedMinutes, quotedAt: iso(p.quotedAt),
   };
+  return p.waitedMinutes === null ? shaped : { ...shaped, waitedMinutes: p.waitedMinutes };
 }
 
 function makePartyService({ repository }) {
@@ -21,4 +28,4 @@ function makePartyService({ repository }) {
   return { party };
 }
 
-module.exports = { makePartyService };
+module.exports = { makePartyService, waitedMinutes };

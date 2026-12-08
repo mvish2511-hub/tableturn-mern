@@ -36,3 +36,10 @@ test('a body that is not JSON at all is a 400 validation problem', async () => {
   expect(res.status).toBe(400);
   expect(res.body.type).toBe('/errors/validation');
 });
+
+test('a party is quoted the default 40 minutes at the moment it joins', async () => {
+  const res = await db.api().post('/waitlist').send({ name: 'Rao', covers: 2 });
+
+  expect(res.body.quotedMinutes).toBe(40);
+  expect(res.body.quotedAt).toBe('2026-09-27T19:10:00Z');
+});
