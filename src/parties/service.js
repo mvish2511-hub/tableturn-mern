@@ -9,20 +9,23 @@ function waitedMinutes(joinedAt, seatedAt) {
   return Math.floor((seatedAt.getTime() - joinedAt.getTime()) / 60000);
 }
 
-/** A party as the API shows it (never the phone number); the real wait appears once it has been stamped. */
-function shapeParty(p) {
+/**
+ * A party as the API shows it (never the phone number). Once seated it also shows its real wait and its table (the
+ * table of its seating).
+ */
+function shapeParty(p, seating) {
   const shaped = {
     partyId: p.partyId, name: p.name, covers: p.covers, state: p.state, position: p.position, joinedAt: iso(p.joinedAt),
     quotedMinutes: p.quotedMinutes, quotedAt: iso(p.quotedAt),
   };
-  return p.waitedMinutes === null ? shaped : { ...shaped, waitedMinutes: p.waitedMinutes };
+  return seating ? { ...shaped, waitedMinutes: p.waitedMinutes, table: seating.tableId } : shaped;
 }
 
-function makePartyService({ repository }) {
+function makePartyService({ repository, seatings }) {
   async function party(partyId) {
     const p = await repository.byId(BRANCH, partyId);
     if (!p) throw new NoSuchParty(partyId);
-    return shapeParty(p);
+    return shapeParty(p, await seatings.ofParty(BRANCH, partyId));
   }
 
   return { party };

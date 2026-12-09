@@ -56,6 +56,28 @@ class NoSuchParty extends DomainError {
   }
 }
 
-module.exports = { DomainError, ValidationError, NoSuchBranch, NoSuchTable, PartyTooBig, NoSuchParty };
+class TableTooSmall extends DomainError {
+  constructor(no, seats, covers) {
+    super(409, '/errors/table-too-small', 'Table too small', `Table ${no} seats ${seats}; the party has ${covers}`);
+  }
+}
+
+class AlreadySeated extends DomainError {
+  constructor(partyId) {
+    super(409, '/errors/already-seated', 'Already seated', `Party ${partyId} is already at a table`);
+  }
+}
+
+class TableNotCleared extends DomainError {
+  constructor(no) {
+    super(409, '/errors/table-not-cleared', 'Table not cleared', `Table ${no} has not been cleared since its last party`);
+  }
+}
+
+module.exports = {
+  DomainError, ValidationError, NoSuchBranch, NoSuchTable, PartyTooBig, NoSuchParty, TableTooSmall, AlreadySeated,
+  TableNotCleared,
+};
+
 
 

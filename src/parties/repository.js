@@ -33,4 +33,9 @@ function byId(branchId, partyId) {
   return Party.findOne({ branchId, partyId }).lean();
 }
 
-module.exports = { nextId, waitingCount, insert, byId };
+/** The party is at a table: no longer waiting, its real wait stamped once. */
+async function markSeated(branchId, partyId, waitedMinutes) {
+  await Party.updateOne({ branchId, partyId }, { $set: { state: 'seated', waitedMinutes } });
+}
+
+module.exports = { nextId, waitingCount, insert, byId, markSeated };
