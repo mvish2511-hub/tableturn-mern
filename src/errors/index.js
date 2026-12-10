@@ -74,10 +74,31 @@ class TableNotCleared extends DomainError {
   }
 }
 
+class NoSuchSeating extends DomainError {
+  constructor(seatingId) {
+    super(404, '/errors/no-such-seating', 'No such seating', `There is no seating ${seatingId}`);
+  }
+}
+
+class AlreadyLeft extends DomainError {
+  constructor(seatingId) {
+    super(409, '/errors/already-left', 'Already left', `The party of seating ${seatingId} has already left`);
+  }
+}
+
+class NotLeftYet extends DomainError {
+  constructor(seatingId) {
+    super(409, '/errors/not-left-yet', 'Not left yet', `The party of seating ${seatingId} has not left: clear comes after leave`);
+  }
+}
+
+class AlreadyCleared extends DomainError {
+  constructor(seatingId) {
+    super(409, '/errors/already-cleared', 'Already cleared', `Seating ${seatingId} has already been cleared`);
+  }
+}
+
 module.exports = {
   DomainError, ValidationError, NoSuchBranch, NoSuchTable, PartyTooBig, NoSuchParty, TableTooSmall, AlreadySeated,
-  TableNotCleared,
+  TableNotCleared, NoSuchSeating, AlreadyLeft, NotLeftYet, AlreadyCleared,
 };
-
-
-

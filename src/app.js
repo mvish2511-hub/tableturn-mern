@@ -1,5 +1,6 @@
 'use strict';
 const express = require('express');
+const { inTransaction } = require('./db');
 const tableRepository = require('./tables/repository');
 const partyRepository = require('./parties/repository');
 const seatingRepository = require('./seatings/repository');
@@ -20,7 +21,7 @@ function createApp({ settings, clock }) {
   const waitlist = makeWaitlistService({ parties: partyRepository, tables: tableRepository, settings, clock });
   const parties = makePartyService({ repository: partyRepository, seatings: seatingRepository });
   const seatings = makeSeatingService({
-    seatings: seatingRepository, parties: partyRepository, tables: tableRepository, clock,
+    seatings: seatingRepository, parties: partyRepository, tables: tableRepository, clock, inTransaction,
   });
 
   app.use(express.json());

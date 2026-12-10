@@ -31,5 +31,17 @@ function ofParty(branchId, partyId) {
   return Seating.findOne({ branchId, partyId }).sort({ seatedAt: -1 }).lean();
 }
 
-module.exports = { nextId, insert, byIds, ofParty };
+function byId(branchId, seatingId, session) {
+  return Seating.findOne({ branchId, seatingId }).session(session).lean();
+}
 
+async function markLeft(branchId, seatingId, leftAt) {
+  await Seating.updateOne({ branchId, seatingId }, { $set: { leftAt } });
+}
+
+/** The seating is over: when it was cleared, and the turn the table earned (seated to left). */
+async function markCleared(branchId, seatingId, { clearedAt, turnMinutes }, session) {
+  await Seating.updateOne({ branchId, seatingId }, { $set: { clearedAt, turnMinutes } }, { session });
+}
+
+module.exports = { nextId, insert, byIds, ofParty, byId, markLeft, markCleared };

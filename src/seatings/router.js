@@ -15,6 +15,14 @@ function makeSeatingRouter(service) {
     res.status(201).json(await service.seat(parse(seatBody, req.body)));
   });
 
+  router.post('/seatings/:seatingId/leave', async (req, res) => {
+    res.json(await service.leave(req.params.seatingId));
+  });
+
+  router.post('/seatings/:seatingId/clear', async (req, res) => {
+    res.json(await service.clear(req.params.seatingId));
+  });
+
   return router;
 }
 

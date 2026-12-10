@@ -1,4 +1,3 @@
-
 'use strict';
 const mongoose = require('mongoose');
 
@@ -63,11 +62,11 @@ async function occupy(branchId, no, seatingId) {
   );
 }
 
-module.exports = {
-  branchExists,
-  addBranch,
-  tablesOf,
-  table,
-  largestSeats,
-  occupy
-};
+/** The table is free again: no current seating, and when it was cleared. */
+async function release(branchId, no, clearedAt, session) {
+  await Table.updateOne({ branchId, no }, { $set: { currentSeatingId: null, clearedAt } }, { session });
+}
+
+module.exports = { branchExists, addBranch, tablesOf, table, largestSeats, occupy, release };
+
+
