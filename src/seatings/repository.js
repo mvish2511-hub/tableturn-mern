@@ -13,13 +13,13 @@ const Seating = mongoose.model('Seating', new mongoose.Schema({
 }, { collection: 'seatings' }));
 
 /** The next seating id in the branch: 'S' and a number of at least three digits, S001 first. */
-async function nextId(branchId) {
-  const count = await Seating.countDocuments({ branchId });
+async function nextId(branchId, session) {
+  const count = await Seating.countDocuments({ branchId }, { session });
   return `S${String(count + 1).padStart(3, '0')}`;
 }
 
-async function insert(seating) {
-  await Seating.create(seating);
+async function insert(seating, session) {
+  await Seating.create([seating], { session });
 }
 
 function byIds(seatingIds) {
@@ -35,8 +35,8 @@ function byId(branchId, seatingId, session) {
   return Seating.findOne({ branchId, seatingId }).session(session).lean();
 }
 
-async function markLeft(branchId, seatingId, leftAt) {
-  await Seating.updateOne({ branchId, seatingId }, { $set: { leftAt } });
+async function markLeft(branchId, seatingId, leftAt, session) {
+  await Seating.updateOne({ branchId, seatingId }, { $set: { leftAt } }, { session });
 }
 
 /** The seating is over: when it was cleared, and the turn the table earned (seated to left). */

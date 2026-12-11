@@ -4,6 +4,7 @@ const { inTransaction } = require('./db');
 const tableRepository = require('./tables/repository');
 const partyRepository = require('./parties/repository');
 const seatingRepository = require('./seatings/repository');
+const eventRepository = require('./events/repository');
 const { makeTableService } = require('./tables/service');
 const { makeTableRouter } = require('./tables/router');
 const { makeWaitlistService } = require('./waitlist/service');
@@ -18,10 +19,15 @@ const { notFound, errorHandler } = require('./errors/middleware');
 function createApp({ settings, clock }) {
   const app = express();
   const tables = makeTableService({ repository: tableRepository, seatings: seatingRepository, clock });
-  const waitlist = makeWaitlistService({ parties: partyRepository, tables: tableRepository, settings, clock });
-  const parties = makePartyService({ repository: partyRepository, seatings: seatingRepository });
+  const waitlist = makeWaitlistService({
+    parties: partyRepository, tables: tableRepository, events: eventRepository, settings, clock, inTransaction,
+  });
+  const parties = makePartyService({
+    repository: partyRepository, seatings: seatingRepository, events: eventRepository,
+  });
   const seatings = makeSeatingService({
-    seatings: seatingRepository, parties: partyRepository, tables: tableRepository, clock, inTransaction,
+    seatings: seatingRepository, parties: partyRepository, tables: tableRepository, events: eventRepository, clock,
+    inTransaction,
   });
 
   app.use(express.json());

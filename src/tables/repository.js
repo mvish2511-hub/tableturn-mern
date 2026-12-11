@@ -43,22 +43,24 @@ function tablesOf(branchId) {
   return Table.find({ branchId }).sort({ no: 1 }).lean();
 }
 
-function table(branchId, no) {
-  return Table.findOne({ branchId, no }).lean();
+function table(branchId, no, session) {
+  return Table.findOne({ branchId, no }).session(session).lean();
 }
 
-async function largestSeats(branchId) {
+async function largestSeats(branchId, session) {
   const largest = await Table.findOne({ branchId })
     .sort({ seats: -1 })
+    .session(session)
     .lean();
 
   return largest ? largest.seats : 0;
 }
 
-async function occupy(branchId, no, seatingId) {
+async function occupy(branchId, no, seatingId, session) {
   await Table.updateOne(
     { branchId, no },
-    { $set: { currentSeatingId: seatingId } }
+    { $set: { currentSeatingId: seatingId } },
+    { session }
   );
 }
 
@@ -68,5 +70,3 @@ async function release(branchId, no, clearedAt, session) {
 }
 
 module.exports = { branchExists, addBranch, tablesOf, table, largestSeats, occupy, release };
-
-

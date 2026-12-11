@@ -24,33 +24,47 @@ async function requireSeating(seatings, seatingId, session) {
   return seating;
 }
 
-function makeSeatingService({ seatings, parties, tables, clock, inTransaction }) {
-  /**
-   * Seats a party at a table, after the checks: the party exists, the table exists, the party is not already seated,
-   * the table is cleared, the table fits the party.
-   */
-  async function seat({ partyId, table: no }) {
-    const party = await parties.byId(BRANCH, partyId);
-    const table = await tables.table(BRANCH, no);
-    checkCanSeat({ party, table, partyId, no });
+/**
+ * Seats a party at a table inside the given transaction, after the checks: the party exists, the table exists, the
+ * party is not already seated, the table is cleared, the table fits the party. The seating, the table, the party's
+ * real wait and the seated event are written together.
+ */
+async function seatParty({ seatings, parties, tables, events, clock }, { partyId, table: no }, session) {
+  const party = await parties.byId(BRANCH, partyId, session);
+  const table = await tables.table(BRANCH, no, session);
+  checkCanSeat({ party, table, partyId, no });
+  const seatedAt = wholeSecond(clock.now());
+  const waited = waitedMinutes(party.joinedAt, seatedAt);
+  const seatingId = await seatings.nextId(BRANCH, session);
+  await seatings.insert({ branchId: BRANCH, seatingId, partyId, tableId: no, seatedAt }, session);
+  await tables.occupy(BRANCH, no, seatingId, session);
+  await parties.markSeated(BRANCH, partyId, waited, session);
+  await events.record([{
+    branchId: BRANCH, partyId, seatingId, kind: 'seated', at: seatedAt, data: { table: no, waitedMinutes: waited },
+  }], session);
+  return { seatingId, partyId, table: no, seatedAt: iso(seatedAt), waitedMinutes: waited };
+}
 
-    const seatedAt = wholeSecond(clock.now());
-    const waited = waitedMinutes(party.joinedAt, seatedAt);
-    const seatingId = await seatings.nextId(BRANCH);
-    await seatings.insert({ branchId: BRANCH, seatingId, partyId, tableId: no, seatedAt });
-    await tables.occupy(BRANCH, no, seatingId);
-    await parties.markSeated(BRANCH, partyId, waited);
-    return { seatingId, partyId, table: no, seatedAt: iso(seatedAt), waitedMinutes: waited };
+function makeSeatingService({ seatings, parties, tables, events, clock, inTransaction }) {
+  /** Seats a party at a table, in one transaction. */
+  async function seat(request) {
+    return inTransaction((session) => seatParty({ seatings, parties, tables, events, clock }, request, session));
   }
 
-  /** The party gets up: the table is now uncleared. A second leave is refused, never a second stamp. */
+  /**
+   * The party gets up: the table is now uncleared. A second leave is refused, never a second stamp. The seating, the
+   * party and the left event are one transaction.
+   */
   async function leave(seatingId) {
-    const seating = await requireSeating(seatings, seatingId);
-    if (seating.leftAt !== null) throw new AlreadyLeft(seatingId);
-    const leftAt = wholeSecond(clock.now());
-    await seatings.markLeft(BRANCH, seatingId, leftAt);
-    await parties.setState(BRANCH, seating.partyId, 'left');
-    return { seatingId, leftAt: iso(leftAt) };
+    return inTransaction(async (session) => {
+      const seating = await requireSeating(seatings, seatingId, session);
+      if (seating.leftAt !== null) throw new AlreadyLeft(seatingId);
+      const leftAt = wholeSecond(clock.now());
+      await seatings.markLeft(BRANCH, seatingId, leftAt, session);
+      await parties.setState(BRANCH, seating.partyId, 'left', session);
+      await events.record([{ branchId: BRANCH, partyId: seating.partyId, seatingId, kind: 'left', at: leftAt }], session);
+      return { seatingId, leftAt: iso(leftAt) };
+    });
   }
 
   /**
@@ -68,6 +82,9 @@ function makeSeatingService({ seatings, parties, tables, clock, inTransaction })
       await seatings.markCleared(BRANCH, seatingId, { clearedAt, turnMinutes }, session);
       await tables.release(BRANCH, seating.tableId, clearedAt, session);
       await parties.setState(BRANCH, seating.partyId, 'cleared', session);
+      await events.record([{
+        branchId: BRANCH, partyId: seating.partyId, seatingId, kind: 'cleared', at: clearedAt, data: { turnMinutes },
+      }], session);
       return { seatingId, table: seating.tableId, turnMinutes, clearedAt: iso(clearedAt) };
     });
   }

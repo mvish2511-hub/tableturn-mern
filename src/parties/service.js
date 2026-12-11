@@ -21,11 +21,18 @@ function shapeParty(p, seating) {
   return seating ? { ...shaped, waitedMinutes: p.waitedMinutes, table: seating.tableId } : shaped;
 }
 
-function makePartyService({ repository, seatings }) {
+/** An event as the API shows it: when, what, and its facts beside them. */
+function shapeEvent(e) {
+  return { at: iso(e.at), kind: e.kind, ...e.data };
+}
+
+function makePartyService({ repository, seatings, events }) {
+  /** A party and its whole history: the events are the only history the API gives. */
   async function party(partyId) {
     const p = await repository.byId(BRANCH, partyId);
     if (!p) throw new NoSuchParty(partyId);
-    return shapeParty(p, await seatings.ofParty(BRANCH, partyId));
+    const history = (await events.forParty(BRANCH, partyId)).map(shapeEvent);
+    return { ...shapeParty(p, await seatings.ofParty(BRANCH, partyId)), events: history };
   }
 
   return { party };

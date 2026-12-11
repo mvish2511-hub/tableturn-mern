@@ -26,17 +26,17 @@ partySchema.index(
 
 const Party = mongoose.model('Party', partySchema);
 
-async function nextId(branchId) {
-  const count = await Party.countDocuments({ branchId });
+async function nextId(branchId, session) {
+  const count = await Party.countDocuments({ branchId }, { session });
   return `P${String(count + 1).padStart(3, '0')}`;
 }
 
-async function insert(party) {
-  await Party.create(party);
+async function insert(party, session) {
+  await Party.create([party], { session });
 }
 
-async function waitingCount(branchId) {
-  return Party.countDocuments({ branchId, state: 'waiting' });
+async function waitingCount(branchId, session) {
+  return Party.countDocuments({ branchId, state: 'waiting' }, { session });
 }
 
 function waitingOf(branchId) {
@@ -45,14 +45,15 @@ function waitingOf(branchId) {
     .lean();
 }
 
-function byId(branchId, partyId) {
-  return Party.findOne({ branchId, partyId }).lean();
+function byId(branchId, partyId, session) {
+  return Party.findOne({ branchId, partyId }).session(session).lean();
 }
 
-async function markSeated(branchId, partyId, waitedMinutes) {
+async function markSeated(branchId, partyId, waitedMinutes, session) {
   await Party.updateOne(
     { branchId, partyId },
-    { $set: { state: 'seated', waitedMinutes } }
+    { $set: { state: 'seated', waitedMinutes } },
+    { session }
   );
 }
 
