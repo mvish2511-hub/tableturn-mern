@@ -13,6 +13,7 @@ const document = {
     { name: 'waitlist', description: 'Parties joining the list' },
     { name: 'parties', description: 'One party and its history' },
     { name: 'seatings', description: 'Seating, leaving and clearing' },
+    { name: 'settings', description: 'What the app was started with' },
   ],
   paths: { ...tables.paths, ...waitlist.paths, ...parties.paths, ...seatings.paths },
 };

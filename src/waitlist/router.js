@@ -17,6 +17,10 @@ function makeWaitlistRouter(service) {
     res.status(201).location(`/parties/${party.partyId}`).json(party);
   });
 
+  router.get('/settings', async (req, res) => {
+    res.json(await service.currentSettings());
+  });
+
   return router;
 }
 

@@ -28,4 +28,14 @@ const paths = {
   },
 };
 
+paths['/settings'] = {
+  get: {
+    tags: ['settings'],
+    summary: 'The live settings, read-only',
+    responses: {
+      200: ok('Current settings', { defaultQuoteMinutes: 40, smallPartyUpgrade: 'when_nobody_larger_waits', maxCovers: 6 }),
+    },
+  },
+};
+
 module.exports = { paths };

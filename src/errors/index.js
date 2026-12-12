@@ -98,7 +98,20 @@ class AlreadyCleared extends DomainError {
   }
 }
 
+class Overtaking extends DomainError {
+  /** @param mustSeatFirst the waiting party that goes first, or null when the setting never upgrades */
+  constructor(table, mustSeatFirst) {
+    const why = mustSeatFirst ? `party ${mustSeatFirst} is waiting and fits table ${table}` : `table ${table} is kept for its size`;
+    super(409, '/errors/overtaking', 'Overtaking', `A smaller party cannot take a larger table here: ${why}`);
+    this.mustSeatFirst = mustSeatFirst;
+  }
+
+  extras() {
+    return this.mustSeatFirst ? { mustSeatFirst: this.mustSeatFirst } : {};
+  }
+}
+
 module.exports = {
   DomainError, ValidationError, NoSuchBranch, NoSuchTable, PartyTooBig, NoSuchParty, TableTooSmall, AlreadySeated,
-  TableNotCleared, NoSuchSeating, AlreadyLeft, NotLeftYet, AlreadyCleared,
+  TableNotCleared, NoSuchSeating, AlreadyLeft, NotLeftYet, AlreadyCleared, Overtaking,
 };

@@ -13,6 +13,7 @@ function loadSettings() {
     port: Number(env.PORT || 8080),
     seedDir: env.SEED_DIR || path.join(__dirname, '..', 'seed'),
     defaultQuoteMinutes: Number(env.DEFAULT_QUOTE_MINUTES || 40),
+    smallPartyUpgrade: env.SMALL_PARTY_UPGRADE || 'when_nobody_larger_waits',
   });
 }
 

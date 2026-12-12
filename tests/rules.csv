@@ -1,0 +1,9 @@
+case,tag,setup,action,status_when_nobody_larger_waits,type_when_nobody_larger_waits,status_never,type_never,status_always,type_always
+fits,seat,join 6,seat T20,201,,201,,201,
+too_small,seat,join 6,seat T11,409,/errors/table-too-small,409,/errors/table-too-small,409,/errors/table-too-small
+already_seated,seat,join 2;seat T01,seat T02,409,/errors/already-seated,409,/errors/already-seated,409,/errors/already-seated
+not_cleared,seat,join 2;seat T01;leave;join 2,seat T01,409,/errors/table-not-cleared,409,/errors/table-not-cleared,409,/errors/table-not-cleared
+party_too_big,join,,join 9,400,/errors/party-too-big,400,/errors/party-too-big,400,/errors/party-too-big
+malformed,join,,join 0,400,/errors/validation,400,/errors/validation,400,/errors/validation
+two_at_a_four_top_nobody_larger,upgrade,join 2,seat T11,201,,409,/errors/overtaking,201,
+two_at_a_four_top_a_four_waiting,upgrade,join 4;join 2,seat T11,409,/errors/overtaking,409,/errors/overtaking,201,

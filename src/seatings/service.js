@@ -1,7 +1,7 @@
 'use strict';
 const {
   NoSuchParty, NoSuchTable, AlreadySeated, TableNotCleared, TableTooSmall, NoSuchSeating, AlreadyLeft, NotLeftYet,
-  AlreadyCleared,
+  AlreadyCleared, Overtaking,
 } = require('../errors');
 const { waitedMinutes } = require('../parties/service');
 const { wholeSecond, iso } = require('../time');
@@ -25,14 +25,27 @@ async function requireSeating(seatings, seatingId, session) {
 }
 
 /**
+ * The upgrade rule, checked once the table fits: a party may take a table with more seats than covers only as the
+ * setting allows. Under `when_nobody_larger_waits`, a waiting party with more covers that the table could seat goes
+ * first (the one that joined first is named).
+ */
+async function checkUpgrade({ parties, settings }, { party, table, session }) {
+  if (table.seats === party.covers || settings.smallPartyUpgrade === 'always') return;
+  if (settings.smallPartyUpgrade === 'never') throw new Overtaking(table.no, null);
+  const [first] = await parties.largerWaiting(BRANCH, party.covers, table.seats, session);
+  if (first) throw new Overtaking(table.no, first.partyId);
+}
+
+/**
  * Seats a party at a table inside the given transaction, after the checks: the party exists, the table exists, the
  * party is not already seated, the table is cleared, the table fits the party. The seating, the table, the party's
  * real wait and the seated event are written together.
  */
-async function seatParty({ seatings, parties, tables, events, clock }, { partyId, table: no }, session) {
+async function seatParty({ seatings, parties, tables, events, settings, clock }, { partyId, table: no }, session) {
   const party = await parties.byId(BRANCH, partyId, session);
   const table = await tables.table(BRANCH, no, session);
   checkCanSeat({ party, table, partyId, no });
+  await checkUpgrade({ parties, settings }, { party, table, session });
   const seatedAt = wholeSecond(clock.now());
   const waited = waitedMinutes(party.joinedAt, seatedAt);
   const seatingId = await seatings.nextId(BRANCH, session);
@@ -45,10 +58,10 @@ async function seatParty({ seatings, parties, tables, events, clock }, { partyId
   return { seatingId, partyId, table: no, seatedAt: iso(seatedAt), waitedMinutes: waited };
 }
 
-function makeSeatingService({ seatings, parties, tables, events, clock, inTransaction }) {
+function makeSeatingService({ seatings, parties, tables, events, settings, clock, inTransaction }) {
   /** Seats a party at a table, in one transaction. */
   async function seat(request) {
-    return inTransaction((session) => seatParty({ seatings, parties, tables, events, clock }, request, session));
+    return inTransaction((session) => seatParty({ seatings, parties, tables, events, settings, clock }, request, session));
   }
 
   /**

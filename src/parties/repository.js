@@ -52,10 +52,19 @@ async function setState(branchId, partyId, state, session) {
   );
 }
 
+/**
+ * The waiting parties larger than `covers` that a table of `seats` could still seat, the one that joined first first.
+ */
+function largerWaiting(branchId, covers, seats, session) {
+  return Party.find({ branchId, state: 'waiting', covers: { $gt: covers, $lte: seats } })
+    .sort({ joinedAt: 1, partyId: 1 }).session(session).lean();
+}
+
 module.exports = {
   Party,
   waitingOf,
   byId,
   markSeated,
   setState,
+  largerWaiting,
 };

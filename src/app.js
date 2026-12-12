@@ -29,8 +29,8 @@ function createApp({ settings, clock }) {
     repository: partyRepository, seatings: seatingRepository, events: eventRepository,
   });
   const seatings = makeSeatingService({
-    seatings: seatingRepository, parties: partyRepository, tables: tableRepository, events: eventRepository, clock,
-    inTransaction,
+    seatings: seatingRepository, parties: partyRepository, tables: tableRepository, events: eventRepository, settings,
+    clock, inTransaction,
   });
 
   app.use(express.json());
