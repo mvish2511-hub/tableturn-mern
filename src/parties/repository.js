@@ -26,19 +26,6 @@ partySchema.index(
 
 const Party = mongoose.model('Party', partySchema);
 
-async function nextId(branchId, session) {
-  const count = await Party.countDocuments({ branchId }, { session });
-  return `P${String(count + 1).padStart(3, '0')}`;
-}
-
-async function insert(party, session) {
-  await Party.create([party], { session });
-}
-
-async function waitingCount(branchId, session) {
-  return Party.countDocuments({ branchId, state: 'waiting' }, { session });
-}
-
 function waitingOf(branchId) {
   return Party.find({ branchId, state: 'waiting' })
     .sort({ joinedAt: 1 })
@@ -66,9 +53,7 @@ async function setState(branchId, partyId, state, session) {
 }
 
 module.exports = {
-  nextId,
-  insert,
-  waitingCount,
+  Party,
   waitingOf,
   byId,
   markSeated,

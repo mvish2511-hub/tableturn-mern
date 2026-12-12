@@ -4,7 +4,7 @@ const { wholeSecond, iso } = require('../time');
 
 const BRANCH = 'Baner';
 
-function makeWaitlistService({ parties, tables, events, settings, clock, inTransaction }) {
+function makeWaitlistService({ waitlist, tables, events, settings, clock, inTransaction }) {
   /**
    * A party joins the list: refused if no table here could ever seat it. Its position is counted at insert, and the
    * wait it is quoted (the setting) is stored with the clock's time. The party and its joined and quoted events are
@@ -16,11 +16,11 @@ function makeWaitlistService({ parties, tables, events, settings, clock, inTrans
       if (covers > maxCovers) throw new PartyTooBig(covers, maxCovers);
       const joinedAt = wholeSecond(clock.now());
       const made = {
-        branchId: BRANCH, partyId: await parties.nextId(BRANCH, session), name, covers, phone: phone || null,
-        state: 'waiting', joinedAt, position: 1 + await parties.waitingCount(BRANCH, session),
+        branchId: BRANCH, partyId: await waitlist.nextId(BRANCH, session), name, covers, phone: phone || null,
+        state: 'waiting', joinedAt, position: 1 + await waitlist.waitingCount(BRANCH, session),
         quotedMinutes: settings.defaultQuoteMinutes, quotedAt: joinedAt,
       };
-      await parties.insert(made, session);
+      await waitlist.insert(made, session);
       await events.record([
         { branchId: BRANCH, partyId: made.partyId, kind: 'joined', at: joinedAt, data: { covers } },
         { branchId: BRANCH, partyId: made.partyId, kind: 'quoted', at: joinedAt, data: { quotedMinutes: made.quotedMinutes } },
